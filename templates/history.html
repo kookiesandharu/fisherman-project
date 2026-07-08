@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="page-section visible">
+  <div class="section-inner">
+    <div class="page-heading">
+      <div>
+        <span class="s-eyebrow">Search History</span>
+        <h2 class="s-title">Your recent weather lookups</h2>
+      </div>
+      <a class="btn secondary" href="{{ url_for('main.dashboard') }}">Back to Dashboard</a>
+    </div>
+    <div class="glass-card section-card">
+      {% if history %}
+      <div class="history-table">
+        <div class="history-row header">
+          <span>Date</span><span>Time</span><span>Location</span><span>Temperature</span><span>Weather</span><span>Wind</span>
+        </div>
+        {% for record in history %}
+        <div class="history-row">
+          <span>{{ record.created_at.split(' ')[0] }}</span>
+          <span>{{ record.created_at.split(' ')[1] }}</span>
+          <span>{{ record.location }}</span>
+          <span>{{ record.temperature }}°C</span>
+          <span>{{ record.weather }}</span>
+          <span>{{ record.wind }} km/h</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="empty-state">No search history yet. Use the dashboard to look up new locations.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

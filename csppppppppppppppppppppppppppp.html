@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SeaGuard — Fisherman Weather Detection System</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500&display=swap');
+:root{
+--ocean-deep:#020b18;--ocean-mid:#041525;--biolum:#00e5ff;
+--biolum-dim:rgba(0,229,255,0.12);--biolum-glow:rgba(0,229,255,0.35);
+--warning:#ff6b35;--safe:#00d4aa;--caution:#ffc857;
+--text-primary:#e8f4f8;--text-muted:#6b8fa3;
+--glass:rgba(4,21,37,0.75);--glass-border:rgba(0,229,255,0.15);
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',sans-serif;background:var(--ocean-deep);color:var(--text-primary);overflow-x:hidden;padding-bottom:6rem}
+/* BG */
+.ocean-bg{position:fixed;inset:0;z-index:0;pointer-events:none;
+background:radial-gradient(ellipse at 20% 50%,rgba(0,60,120,0.3) 0%,transparent 60%),
+radial-gradient(ellipse at 80% 20%,rgba(0,150,200,0.1) 0%,transparent 50%),
+radial-gradient(ellipse at 50% 100%,rgba(0,229,255,0.08) 0%,transparent 60%),var(--ocean-deep)}
+.wave-container{position:fixed;bottom:0;left:0;width:100%;height:180px;z-index:0;pointer-events:none;overflow:hidden}
+.wave{position:absolute;width:200%;height:100%;
+background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 100'%3E%3Cpath fill='rgba(0,229,255,0.04)' d='M0,50 C360,100 720,0 1080,50 C1260,75 1350,60 1440,50 L1440,100 L0,100Z'/%3E%3C/svg%3E") repeat-x;
+background-size:50% 100%;animation:wave-move 12s linear infinite}
+.wave:nth-child(2){animation-duration:18s;animation-direction:reverse;opacity:.6}
+.wave:nth-child(3){animation-duration:24s;opacity:.3}
+@keyframes wave-move{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.particles{position:fixed;inset:0;z-index:0;pointer-events:none}
+.particle{position:absolute;background:var(--biolum);border-radius:50%;
+animation:float-up var(--dur,8s) ease-in infinite;animation-delay:var(--delay,0s);opacity:0}
+@keyframes float-up{0%{transform:translateY(100vh) translateX(0);opacity:0}10%{opacity:.6}90%{opacity:.2}100%{transform:translateY(-10vh) translateX(var(--drift,20px));opacity:0}}
+/* TOP NAV */
+nav.topnav{position:fixed;top:0;left:0;right:0;z-index:100;padding:.85rem 2rem;
+display:flex;align-items:center;justify-content:space-between;
+background:rgba(2,11,24,0.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--glass-border)}
+.nav-logo{font-family:'Space Grotesk',sans-serif;font-size:1.2rem;font-weight:700;letter-spacing:-.02em;display:flex;align-items:center;gap:.55rem}
+.logo-icon{width:28px;height:28px;background:var(--biolum);clip-path:polygon(50% 0%,100% 38%,82% 100%,18% 100%,0% 38%);animation:pulse-logo 3s ease-in-out infinite}
+@keyframes pulse-logo{0%,100%{filter:brightness(1)}50%{filter:brightness(1.3)}}
+.live-dot{width:6px;height:6px;background:var(--safe);border-radius:50%;animation:blink 1.5s ease-in-out infinite;flex-shrink:0}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.nav-badge{display:flex;align-items:center;gap:.4rem;color:var(--safe);background:rgba(0,212,170,0.08);border:1px solid rgba(0,212,170,0.2);padding:.3rem .75rem;border-radius:100px;font-size:.75rem;font-weight:600}
+/* DOCK */
+.dock{position:fixed;bottom:1.25rem;left:50%;transform:translateX(-50%);z-index:200;
+display:flex;align-items:center;gap:.35rem;
+background:rgba(2,11,24,0.92);backdrop-filter:blur(28px);
+border:1px solid var(--glass-border);border-radius:100px;
+padding:.45rem .6rem;box-shadow:0 8px 40px rgba(0,0,0,0.6),0 0 0 1px rgba(255,255,255,0.03)}
+.dock-btn{display:flex;flex-direction:column;align-items:center;gap:.2rem;
+padding:.5rem 1.1rem;border-radius:100px;cursor:pointer;
+font-size:.68rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;
+color:var(--text-muted);text-decoration:none;transition:all .2s;border:none;background:none;font-family:inherit;white-space:nowrap}
+.dock-btn:hover,.dock-btn.active{background:var(--biolum-dim);color:var(--biolum)}
+.dock-icon{font-size:1.05rem;line-height:1}
+/* SECTIONS */
+.page-section{position:relative;z-index:1;padding:5.5rem 2rem 4rem;display:none}
+.page-section.visible{display:block}
+.section-inner{max-width:1100px;margin:0 auto}
+/* SHARED CARDS */
+.glass-card{background:var(--glass);backdrop-filter:blur(20px);border:1px solid var(--glass-border);border-radius:18px;padding:1.5rem;transition:all .3s}
+.glass-card:hover{border-color:rgba(0,229,255,0.3);transform:translateY(-3px)}
+/* HERO / LIVE STATUS */
+.hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:2.5rem;align-items:start;margin-top:1rem}
+.eyebrow{display:inline-flex;align-items:center;gap:.5rem;background:var(--biolum-dim);border:1px solid var(--glass-border);
+padding:.3rem .8rem;border-radius:100px;font-size:.72rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--biolum);margin-bottom:1.1rem}
+.hero-title{font-family:'Space Grotesk',sans-serif;font-size:clamp(2.2rem,4.5vw,3.5rem);font-weight:700;line-height:1.05;letter-spacing:-.03em;margin-bottom:1.5rem}
+.hero-title .accent{color:var(--biolum)}
+/* SEA STATUS PILL */
+.sea-pill{display:inline-flex;align-items:center;gap:.7rem;padding:.85rem 1.4rem;border-radius:14px;font-family:'Space Grotesk',sans-serif;font-size:1.25rem;font-weight:700;margin-bottom:.75rem}
+.sea-pill.safe{background:rgba(0,212,170,0.1);border:1px solid rgba(0,212,170,0.3);color:var(--safe)}
+.sea-pill.caution{background:rgba(255,200,87,0.1);border:1px solid rgba(255,200,87,0.3);color:var(--caution)}
+.sea-pill.danger{background:rgba(255,107,53,0.1);border:1px solid rgba(255,107,53,0.3);color:var(--warning);animation:danger-pulse 1.5s ease-in-out infinite}
+@keyframes danger-pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,107,53,0)}50%{box-shadow:0 0 0 8px rgba(255,107,53,0.12)}}
+.sea-detail{font-size:.85rem;color:var(--text-muted);line-height:1.6;margin-bottom:1.5rem}
+/* RADAR CARD */
+.radar-card{background:var(--glass);backdrop-filter:blur(20px);border:1px solid var(--glass-border);border-radius:20px;padding:1.5rem;position:relative;overflow:hidden}
+.radar-card::before{content:'';position:absolute;top:-40%;right:-20%;width:260px;height:260px;background:radial-gradient(circle,var(--biolum-dim),transparent 70%);pointer-events:none}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem}
+.card-label{font-family:'Space Grotesk',sans-serif;font-size:.8rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted)}
+.active-badge{display:flex;align-items:center;gap:.35rem;font-size:.72rem;font-weight:600;color:var(--safe);background:rgba(0,212,170,0.1);border:1px solid rgba(0,212,170,0.2);padding:.22rem .6rem;border-radius:100px}
+.radar-wrap{display:flex;justify-content:center;margin-bottom:1.25rem}
+.radar{width:140px;height:140px;border-radius:50%;border:1px solid rgba(0,229,255,0.2);position:relative;display:flex;align-items:center;justify-content:center}
+.radar::before,.radar::after{content:'';position:absolute;border-radius:50%;border:1px solid rgba(0,229,255,0.1)}
+.radar::before{width:66%;height:66%}.radar::after{width:33%;height:33%}
+.radar-sweep{position:absolute;top:50%;left:50%;width:50%;height:1px;background:linear-gradient(to right,transparent,var(--biolum));transform-origin:left center;animation:sweep 3s linear infinite}
+@keyframes sweep{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.radar-dot{position:absolute;width:5px;height:5px;border-radius:50%;animation:rdot 2s ease-in-out infinite}
+.radar-dot.r1{top:25%;left:65%;background:var(--warning)}
+.radar-dot.r2{top:60%;left:20%;background:var(--caution);animation-delay:.5s}
+.radar-dot.r3{top:70%;left:70%;background:var(--safe);animation-delay:1s}
+@keyframes rdot{0%,100%{opacity:1}50%{opacity:.4}}
+.radar-center{width:7px;height:7px;border-radius:50%;background:var(--biolum);z-index:2;box-shadow:0 0 8px var(--biolum)}
+.sensor-grid{display:grid;grid-template-columns:1fr 1fr;gap:.65rem}
+.sensor-item{background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.04);border-radius:11px;padding:.75rem}
+.s-label{font-size:.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.3rem}
+.s-val{font-family:'Space Grotesk',sans-serif;font-size:1.3rem;font-weight:700}
+.s-val.t{color:var(--caution)}.s-val.h{color:var(--biolum)}.s-val.p{color:var(--safe)}.s-val.w{color:var(--warning)}
+.s-unit{font-size:.7rem;font-weight:400;color:var(--text-muted)}
+/* LOCATION CHIP */
+.loc-chip{display:inline-flex;align-items:center;gap:.6rem;background:var(--biolum-dim);border:1px solid var(--glass-border);border-radius:100px;padding:.5rem 1rem;font-size:.85rem;margin-bottom:2rem}
+.loc-name{font-family:'Space Grotesk',sans-serif;font-weight:600;color:var(--biolum)}
+/* WEATHER BIG CARDS */
+.wc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}
+.wc{background:var(--glass);backdrop-filter:blur(20px);border:1px solid var(--glass-border);border-radius:16px;padding:1.25rem;text-align:center;transition:all .3s}
+.wc:hover{transform:translateY(-3px);border-color:rgba(0,229,255,0.3)}
+.wc-icon{font-size:1.8rem;margin-bottom:.6rem}
+.wc-lbl{font-size:.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.4rem}
+.wc-val{font-family:'Space Grotesk',sans-serif;font-size:1.6rem;font-weight:700;line-height:1}
+.wc-sub{font-size:.75rem;color:var(--text-muted);margin-top:.3rem}
+.wc-val.tc{color:var(--caution)}.wc-val.wc-color{color:var(--warning)}.wc-val.sc{font-size:1.1rem}
+.wc-val.safe-c{color:var(--safe)}.wc-val.caution-c{color:var(--caution)}.wc-val.danger-c{color:var(--warning)}
+.sea-glow-safe{animation:sglow 2s ease-in-out infinite}
+@keyframes sglow{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 6px rgba(0,212,170,0.1)}}
+/* FORECAST */
+.fc-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:.9rem;margin-top:2rem}
+.fc-card{background:var(--glass);backdrop-filter:blur(20px);border:1px solid var(--glass-border);border-radius:16px;padding:1.25rem .9rem;text-align:center;transition:all .3s;cursor:pointer;position:relative}
+.fc-card:hover{transform:translateY(-5px);border-color:rgba(0,229,255,0.35)}
+.fc-card.active{border-color:var(--biolum);background:rgba(0,229,255,0.07)}
+.fc-day{font-family:'Space Grotesk',sans-serif;font-size:.95rem;font-weight:700;margin-bottom:.7rem}
+.fc-icon{font-size:1.8rem;margin-bottom:.7rem;display:block}
+.fc-temp{font-family:'Space Grotesk',sans-serif;font-size:1.5rem;font-weight:700;color:var(--caution);margin-bottom:.4rem}
+.fc-desc{font-size:.68rem;color:var(--text-muted);text-transform:capitalize;margin-bottom:.75rem;line-height:1.4}
+.fc-divider{height:1px;background:var(--glass-border);margin:.5rem 0}
+.fc-row{display:flex;justify-content:space-between;font-size:.68rem;margin-top:.3rem}
+.fc-k{color:var(--text-muted)}.fc-v{font-weight:600}
+.fc-v.wv{color:var(--warning)}.fc-v.safe-v{color:var(--safe)}.fc-v.caution-v{color:var(--caution)}.fc-v.danger-v{color:var(--warning)}
+.s-unit{font-size:.7rem;font-weight:400;color:var(--text-muted)}
+/* LOCATION CHIP */
+.loc-chip{display:inline-flex;align-items:center;gap:.6rem;background:var(--biolum-dim);border:1px solid var(--glass-border);border-radius:100px;padding:.5rem 1rem;font-size:.85rem;margin-bottom:2rem}
+.loc-name{font-family:'Space Grotesk',sans-serif;font-weight:600;color:var(--biolum)}
+/* WEATHER BIG CARDS */
+.wc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}
+.wc{background:var(--glass);backdrop-filter:blur(20px);border:1px solid var(--glass-border);border-radius:16px;padding:1.25rem;text-align:center;transition:all .3s}
+.wc:hover{transform:translateY(-3px);border-color:rgba(0,229,255,0.3)}
+.wc-icon{font-size:1.8rem;margin-bottom:.6rem}
+.wc-lbl{font-size:.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.4rem}
+.wc-val{font-family:'Space Grotesk',sans-serif;font-size:1.6rem;font-weight:700;line-height:1}
+.wc-sub{font-size:.75rem;color:var(--text-muted);margin-top:.3rem}
+.wc-val.tc{color:var(--caution)}.wc-val.wc-color{color:var(--warning)}.wc-val.sc{font-size:1.1rem}
+.wc-val.safe-c{color:var(--safe)}.wc-val.caution-c{color:var(--caution)}.wc-val.danger-c{color:var(--warning)}
+.sea-glow-safe{animation:sglow 2s ease-in-out infinite}
+@keyframes sglow{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 6px rgba(0,212,170,0.1)}}
+/* FORECAST */
+.fc-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:.9rem;margin-top:2rem}
+.fc-card{background:var(--glass);backdrop-filter:blur(20px);border:1px solid var(--glass-border);border-radius:16px;padding:1.25rem .9rem;text-align:center;transition:all .3s;cursor:pointer;position:relative}
+.fc-card:hover{transform:translateY(-5px);border-color:rgba(0,229,255,0.35)}
+.fc-card.active{border-color:var(--biolum);background:rgba(0,229,255,0.07)}
+.fc-day{font-family:'Space Grotesk',sans-serif;font-size:.95rem;font-weight:700;margin-bottom:.7rem}
+.fc-icon{font-size:1.8rem;margin-bottom:.7rem;display:block}
+.fc-temp{font-family:'Space Grotesk',sans-serif;font-size:1.5rem;font-weight:700;color:var(--caution);margin-bottom:.4rem}
+.fc-desc{font-size:.68rem;color:var(--text-muted);text-transform:capitalize;margin-bottom:.75rem;line-height:1.4}
+.fc-divider{height:1px;background:var(--glass-border);margin:.5rem 0}
+.fc-row{display:flex;justify-content:space-between;font-size:.68rem;margin-top:.3rem}
+.fc-k{color:var(--text-muted)}.fc-v{font-weight:600}
+.fc-v.wv{color:var(--warning)}.fc-v.safe-v{color:var(--safe)}.fc-v.caution-v{color:var(--caution)}.fc-v.danger-v{color:var(--warning)}
+/* ALERTS */
+.alert-stack{display:flex;flex-direction:column;gap:.9rem;max-width:680px;margin:2rem auto 0}
+.al{display:flex;align-items:center;gap:1rem;padding:1.2rem 1.4rem;border-radius:14px;border:1px solid transparent}
+.al.safe{background:rgba(0,212,170,0.07);border-color:rgba(0,212,170,0.2)}
+.al.caution{background:rgba(255,200,87,0.07);border-color:rgba(255,200,87,0.2)}
+.al.danger{background:rgba(255,107,53,0.07);border-color:rgba(255,107,53,0.3);animation:danger-pulse 2s ease-in-out infinite}
+.al-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0}
+.al.safe .al-dot{background:var(--safe);box-shadow:0 0 7px var(--safe)}
+.al.caution .al-dot{background:var(--caution);box-shadow:0 0 7px var(--caution)}
+.al.danger .al-dot{background:var(--warning);box-shadow:0 0 7px var(--warning)}
+.al-body{flex:1}
+.al-name{font-family:'Space Grotesk',sans-serif;font-size:.92rem;font-weight:600;margin-bottom:.18rem}
+.al-desc{font-size:.78rem;color:var(--text-muted)}
+.al-tag{font-size:.72rem;font-weight:700}
+.al.safe .al-tag{color:var(--safe)}.al.caution .al-tag{color:var(--caution)}.al.danger .al-tag{color:var(--warning)}
+/* MAP */
+.map-grid-layout{display:grid;grid-template-columns:1fr 1.3fr;gap:3rem;align-items:center}
+.map-canvas{background:var(--glass);border:1px solid var(--glass-border);border-radius:18px;overflow:hidden;position:relative;aspect-ratio:4/3}
+.map-bg{position:absolute;inset:0;background-image:linear-gradient(rgba(0,229,255,0.05) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,0.05) 1px,transparent 1px);background-size:36px 36px}
+.map-glow{position:absolute;inset:0;background:radial-gradient(ellipse at 60% 40%,rgba(0,100,200,0.15) 0%,transparent 60%)}
+.storm-ring{position:absolute;top:18%;left:18%;width:110px;height:90px;border-radius:50%;background:rgba(255,107,53,0.07);border:1px dashed rgba(255,107,53,0.4);animation:storm-p 3s ease-in-out infinite}
+@keyframes storm-p{0%,100%{opacity:.5}50%{opacity:1}}
+.storm-lbl{position:absolute;top:26%;left:20%;font-size:.6rem;color:var(--warning);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.vessel-dot{position:absolute;border-radius:50%;animation:vdot 2s ease-out infinite}
+.vessel-dot.main{width:13px;height:13px;background:var(--biolum);top:40%;left:55%;transform:translate(-50%,-50%)}
+@keyframes vdot{0%{box-shadow:0 0 0 0 var(--biolum-glow)}100%{box-shadow:0 0 0 20px transparent}}
+.vessel-dot.other{width:7px;height:7px;background:var(--safe)}
+.vessel-lbl{position:absolute;font-size:.6rem;color:var(--biolum);white-space:nowrap}
+.map-coords{position:absolute;bottom:.75rem;left:.75rem;right:.75rem;display:flex;gap:.4rem;flex-wrap:wrap}
+.coord-chip{background:rgba(0,0,0,0.65);backdrop-filter:blur(8px);border:1px solid var(--glass-border);border-radius:7px;padding:.3rem .6rem;font-size:.65rem;color:var(--text-muted);font-family:'Space Grotesk',sans-serif}
+.coord-chip span{color:var(--biolum)}
+/* EMERGENCY */
+.em-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;max-width:800px;margin:2rem auto 0}
+.em-card{display:flex;align-items:center;gap:1.1rem;background:var(--glass);backdrop-filter:blur(20px);border:1px solid var(--glass-border);border-radius:16px;padding:1.4rem 1.6rem;text-decoration:none;color:inherit;transition:all .25s;cursor:pointer}
+.em-card:hover{transform:translateY(-3px);border-color:rgba(255,107,53,0.4);background:rgba(255,107,53,0.05)}
+.em-icon{font-size:1.9rem;flex-shrink:0}
+.em-lbl{font-size:.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.2rem}
+.em-name{font-family:'Space Grotesk',sans-serif;font-size:.95rem;font-weight:600;margin-bottom:.15rem}
+.em-num{font-family:'Space Grotesk',sans-serif;font-size:1.9rem;font-weight:700;color:var(--warning);line-height:1}
+.em-hint{font-size:.7rem;color:var(--text-muted);margin-top:.3rem}
+/* SEARCH SCREEN */
+#searchSection{padding-top:5.5rem}
+.search-wrap{max-width:700px;margin:0 auto}
+.search-bar{display:flex;gap:.75rem;margin-bottom:2rem}
+.search-input{flex:1;background:rgba(4,21,37,0.9);border:1px solid var(--glass-border);border-radius:12px;padding:.9rem 1.2rem;font-size:1rem;color:var(--text-primary);font-family:inherit;outline:none;transition:border-color .2s}
+.search-input:focus{border-color:var(--biolum)}
+.search-input::placeholder{color:var(--text-muted)}
+.search-go{background:var(--biolum);color:var(--ocean-deep);border:none;padding:.9rem 1.6rem;border-radius:12px;font-size:.9rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;transition:filter .2s}
+.search-go:hover{filter:brightness(1.15)}
+.sr-loading,.sr-error{text-align:center;padding:2.5rem;color:var(--text-muted);display:none}
+.sr-error{color:var(--warning)}
+.sr-result{display:none}
+.sr-loc{font-family:'Space Grotesk',sans-serif;font-size:1.5rem;font-weight:700;margin-bottom:1.25rem;display:flex;align-items:center;gap:.5rem}
+.sr-sea{display:flex;align-items:center;justify-content:space-between;border-radius:14px;padding:1.1rem 1.4rem;margin-bottom:1.25rem}
+.sr-sea.safe{background:rgba(0,212,170,0.1);border:1px solid rgba(0,212,170,0.3)}
+.sr-sea.caution{background:rgba(255,200,87,0.1);border:1px solid rgba(255,200,87,0.3)}
+.sr-sea.danger{background:rgba(255,107,53,0.1);border:1px solid rgba(255,107,53,0.3)}
+.sr-sea-lbl{font-size:.75rem;color:var(--text-muted);margin-bottom:.25rem}
+.sr-sea-val{font-family:'Space Grotesk',sans-serif;font-size:1.4rem;font-weight:700}
+.sr-sea.safe .sr-sea-val{color:var(--safe)}.sr-sea.caution .sr-sea-val{color:var(--caution)}.sr-sea.danger .sr-sea-val{color:var(--warning)}
+.sr-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:.9rem;margin-bottom:1.25rem}
+.sr-card{background:var(--glass);border:1px solid var(--glass-border);border-radius:13px;padding:1.1rem;text-align:center}
+.sr-c-icon{font-size:1.4rem;margin-bottom:.4rem}
+.sr-c-lbl{font-size:.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.3rem}
+.sr-c-val{font-family:'Space Grotesk',sans-serif;font-size:1.4rem;font-weight:700}
+.sr-map{width:100%;height:180px;background:rgba(4,21,37,0.8);border:1px solid var(--glass-border);border-radius:13px;position:relative;overflow:hidden}
+.sr-map-bg{position:absolute;inset:0;background-image:linear-gradient(rgba(0,229,255,0.05) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,0.05) 1px,transparent 1px);background-size:28px 28px}
+.sr-map-pin{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:11px;height:11px;border-radius:50%;background:var(--biolum);animation:vdot 2s ease-out infinite}
+.sr-map-lbl{position:absolute;bottom:.75rem;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.7);padding:.28rem .7rem;border-radius:7px;font-size:.72rem;color:var(--biolum);white-space:nowrap}
+.sr-coords{font-size:.72rem;color:var(--text-muted);text-align:center;margin-top:.6rem}
+/* SECTION HEADERS */
+.s-eyebrow{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--biolum);font-weight:600;margin-bottom:.75rem;display:block}
+.s-title{font-family:'Space Grotesk',sans-serif;font-size:clamp(1.7rem,3vw,2.3rem);font-weight:700;line-height:1.15;letter-spacing:-.02em;margin-bottom:.75rem}
+.s-sub{color:var(--text-muted);font-size:.95rem;line-height:1.6}
+.s-head{text-align:center;margin-bottom:2.5rem}
+/* LOADING SCREEN */
+#loadScreen{position:fixed;inset:0;z-index:999;background:var(--ocean-deep);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5rem;transition:opacity .5s}
+#loadScreen.hide{opacity:0;pointer-events:none}
+.load-logo{font-family:'Space Grotesk',sans-serif;font-size:2rem;font-weight:700;color:var(--biolum);display:flex;align-items:center;gap:.75rem}
+.load-icon{width:40px;height:40px;background:var(--biolum);clip-path:polygon(50% 0%,100% 38%,82% 100%,18% 100%,0% 38%);animation:pulse-logo 1.5s ease-in-out infinite}
+.load-msg{font-size:.9rem;color:var(--text-muted)}
+.load-bar{width:200px;height:3px;background:rgba(0,229,255,0.1);border-radius:3px;overflow:hidden}
+.load-progress{height:100%;background:var(--biolum);border-radius:3px;animation:loading 2s ease-in-out forwards}
+@keyframes loading{from{width:0}to{width:100%}}
+@media(max-width:900px){
+.hero-grid,.map-grid-layout{grid-template-columns:1fr}
+.wc-grid{grid-template-columns:1fr 1fr}
+.fc-grid{grid-template-columns:1fr 1fr}
+.em-grid{grid-template-columns:1fr}
+.sr-cards{grid-template-columns:1fr 1fr}
+.page-section{padding:5rem 1.25rem 3rem}
+}
+</style>
+</head>
+<body>
+<div class="ocean-bg"></div>
+<div class="particles" id="pts"></div>
+<div class="wave-container"><div class="wave"></div><div class="wave"></div><div class="wave"></div></div>
+<!-- LOADING -->
+<div id="loadScreen">
+<div class="load-logo"><div class="load-icon"></div>SeaGuard</div>
+<div class="load-msg" id="loadMsg">Detecting your location…</div>
+<div class="load-bar"><div class="load-progress"></div></div>
+</div>
+<!-- TOP NAV -->
+<nav class="topnav">
+<div class="nav-logo"><div class="logo-icon"></div>SeaGuard</div>
+<div class="nav-badge"><div class="live-dot"></div> Live System Active</div>
+</nav>
+<!-- ══ LIVE STATUS ══ -->
+<section class="page-section visible" id="liveSection">
+<div class="section-inner">
+<div class="eyebrow"><div class="live-dot"></div> Fisherman Weather Detection System</div>
+<div class="hero-grid">
+<div>
+<h1 class="hero-title">Smart <span class="accent">Weather</span> Monitoring.</h1>
+<div class="sea-pill safe" id="heroPill">🌊 Sea Status: —</div>
+<div class="sea-detail" id="heroDetail">Detecting location…</div>
+<div class="loc-chip"><span>📍</span><span class="loc-name" id="heroLocName">Detecting…</span></div>
+</div>
+<div class="radar-card">
+<div class="card-head">
+<span class="card-label">Live Weather Monitor</span>
+<span class="active-badge"><div class="live-dot"></div> Active</span>
+</div>
+<div class="radar-wrap">
+<div class="radar">
+<div class="radar-sweep"></div>
+<div class="radar-dot r1"></div><div class="radar-dot r2"></div><div class="radar-dot r3"></div>
+<div class="radar-center"></div>
+</div>
+</div>
+<div class="sensor-grid">
+<div class="sensor-item"><div class="s-label">🌡 Temperature</div><div class="s-val t" id="sTemp">—</div></div>
+<div class="sensor-item"><div class="s-label">💧 Humidity</div><div class="s-val h" id="sHum">—</div></div>
+<div class="sensor-item"><div class="s-label">🌀 Pressure</div><div class="s-val p" id="sPress">—</div></div>
+<div class="sensor-item"><div class="s-label">💨 Wind</div><div class="s-val w" id="sWind">—</div></div>
+</div>
+</div>
+</div>
+<div style="margin-top:3rem">
+<div class="wc-grid">
+<div class="wc"><div class="wc-icon">🌡️</div><div class="wc-lbl">Temperature</div><div class="wc-val tc" id="wcTemp">—</div><div class="wc-sub">°C</div></div>
+<div class="wc"><div class="wc-icon">⛅</div><div class="wc-lbl">Weather</div><div class="wc-val" style="font-size:1rem;color:var(--biolum)" id="wcWeather">—</div><div class="wc-sub" id="wcWeatherSub">—</div></div>
+<div class="wc"><div class="wc-icon">💨</div><div class="wc-lbl">Wind Speed</div><div class="wc-val wc-color" id="wcWind">—</div><div class="wc-sub">km/h</div></div>
+<div class="wc sea-glow-safe" id="seaCard"><div class="wc-icon">🌊</div><div class="wc-lbl">Sea Status</div><div class="wc-val sc safe-c" id="wcSea">—</div><div class="wc-sub" id="wcSeaSub">—</div></div>
+</div>
+</div>
+</div>
+</section>
+<!-- ══ FORECAST ══ -->
+<section class="page-section" id="forecastSection">
+<div class="section-inner">
+<div class="s-head">
+<span class="s-eyebrow">5-Day Forecast</span>
+<h2 class="s-title">Plan your voyage ahead</h2>
+<p class="s-sub">Live extended forecast for your current location.</p>
+</div>
+<div class="fc-grid" id="fcGrid">
+<!-- filled by JS -->
+<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:3rem">Loading forecast…</div>
+</div>
+</div>
+</section>
+<!-- ══ SEARCH ══ -->
+<section class="page-section" id="searchSection">
+<div class="section-inner">
+<div class="s-head">
+<span class="s-eyebrow">Search Location</span>
+<h2 class="s-title">Check any coastal area</h2>
+<p class="s-sub">Enter a city or coastal location to get live weather and sea status.</p>
+</div>
+<div class="search-wrap">
+<div class="search-bar">
+<input class="search-input" id="searchInput" type="text" placeholder="e.g. Chennai, Mumbai, Vizag, Kochi…" />
+<button class="search-go" onclick="doSearch()">Search</button>
+</div>
+<div class="sr-loading" id="srLoading">⏳ Fetching weather data…</div>
+<div class="sr-error" id="srError">Location not found. Try a different city name.</div>
+<div class="sr-result" id="srResult">
+<div class="sr-loc" id="srLocName">📍 —</div>
+<div class="sr-sea safe" id="srSeaCard">
+<div><div class="sr-sea-lbl">🌊 Sea Status</div><div class="sr-sea-val" id="srSeaVal">—</div></div>
+<span style="font-size:2rem" id="srSeaIcon">🌊</span>
+</div>
+<div class="sr-cards">
+<div class="sr-card"><div class="sr-c-icon">🌡️</div><div class="sr-c-lbl">Temperature</div><div class="sr-c-val" style="color:var(--caution)" id="srTemp">—</div></div>
+<div class="sr-card"><div class="sr-c-icon">💧</div><div class="sr-c-lbl">Humidity</div><div class="sr-c-val" style="color:var(--biolum)" id="srHum">—</div></div>
+<div class="sr-card"><div class="sr-c-icon">💨</div><div class="sr-c-lbl">Wind Speed</div><div class="sr-c-val" style="color:var(--warning)" id="srWind">—</div></div>
+<div class="sr-card"><div class="sr-c-icon">⛅</div><div class="sr-c-lbl">Condition</div><div class="sr-c-val" style="color:var(--text-primary);font-size:.95rem" id="srDesc">—</div></div>
+</div>
+<div class="sr-map">
+<div class="sr-map-bg"></div>
+<div class="sr-map-pin"></div>
+<div class="sr-map-lbl" id="srMapLbl">—</div>
+</div>
+<div class="sr-coords" id="srCoords"></div>
+</div>
+</div>
+</div>
+</section>
+<!-- ══ ALERTS ══ -->
+<section class="page-section" id="alertsSection">
+<div class="section-inner">
+<div class="s-head">
+<span class="s-eyebrow">Alert Levels</span>
+<h2 class="s-title">One clear status at all times</h2>
+<p class="s-sub">The system gives a single unambiguous condition — no raw data to interpret at sea.</p>
+</div>
+<div class="alert-stack">
+<div class="al safe"><div class="al-dot"></div><div class="al-body"><div class="al-name">Safe Conditions</div><div class="al-desc">All parameters normal. Seas favorable for fishing.</div></div><div class="al-tag">Continue ✓</div></div>
+<div class="al caution"><div class="al-dot"></div><div class="al-body"><div class="al-name">Caution Advisory</div><div class="al-desc">Winds increasing or pressure dropping. Monitor closely, consider heading in.</div></div><div class="al-tag">Watch →</div></div>
+<div class="al danger"><div class="al-dot"></div><div class="al-body"><div class="al-name">Danger — Return Now</div><div class="al-desc">Dangerous conditions detected. Return to shore immediately.</div></div><div class="al-tag">Return !</div></div>
+</div>
+<!-- MAP -->
+<div style="margin-top:4rem">
+<div class="map-grid-layout">
+<div>
+<span class="s-eyebrow">Location Tracking</span>
+<h2 class="s-title">Every boat. Always known.</h2>
+<p class="s-sub" style="margin-bottom:1.5rem">GPS tracking means every alert carries your exact location, visible to coastal stations and family.</p>
+<div style="display:flex;flex-direction:column;gap:.7rem">
+<div style="display:flex;align-items:center;gap:.7rem;font-size:.85rem"><div style="width:9px;height:9px;border-radius:50%;background:var(--biolum);box-shadow:0 0 7px var(--biolum);flex-shrink:0"></div><span style="color:var(--text-muted)">Your vessel — live position</span></div>
+<div style="display:flex;align-items:center;gap:.7rem;font-size:.85rem"><div style="width:9px;height:9px;border-radius:50%;background:var(--warning);box-shadow:0 0 7px var(--warning);flex-shrink:0"></div><span style="color:var(--text-muted)">Storm zone — avoid</span></div>
+<div style="display:flex;align-items:center;gap:.7rem;font-size:.85rem"><div style="width:9px;height:9px;border-radius:50%;background:var(--safe);flex-shrink:0"></div><span style="color:var(--text-muted)">Other monitored vessels</span></div>
+</div>
+</div>
+<div class="map-canvas">
+<div class="map-bg"></div><div class="map-glow"></div>
+<div class="storm-ring"></div><div class="storm-lbl">Storm Zone ⚠</div>
+<div class="vessel-dot other" style="top:64%;left:29%;transform:translate(-50%,-50%)"></div>
+<div class="vessel-dot other" style="top:74%;left:74%;transform:translate(-50%,-50%)"></div>
+<div class="vessel-dot main"></div>
+<div class="vessel-lbl" style="top:43%;left:57%;font-size:.6rem">You ↑</div>
+<div class="map-coords">
+<div class="coord-chip">Lat <span id="mapLat">—</span></div>
+<div class="coord-chip">Lng <span id="mapLng">—</span></div>
+<div class="coord-chip">Updated <span id="mapAge">—</span></div>
+</div>
+</div>
+</div>
+</div>
+<!-- EMERGENCY -->
+<div style="margin-top:5rem">
+<div class="s-head">
+<span class="s-eyebrow">Emergency Contacts</span>
+<h2 class="s-title">Help is one call away</h2>
+<p class="s-sub">Save these before heading out to sea.</p>
+</div>
+<div class="em-grid">
+<a class="em-card" href="tel:112"><div class="em-icon">🆘</div><div><div class="em-lbl">Emergency</div><div class="em-name">National Emergency</div><div class="em-num">112</div><div class="em-hint">Tap to call</div></div></a>
+<a class="em-card" href="tel:100"><div class="em-icon">👮</div><div><div class="em-lbl">Law Enforcement</div><div class="em-name">Police</div><div class="em-num">100</div><div class="em-hint">Tap to call</div></div></a>
+<a class="em-card" href="tel:1554"><div class="em-icon">⚓</div><div><div class="em-lbl">Maritime Safety</div><div class="em-name">Coast Guard</div><div class="em-num">1554</div><div class="em-hint">Tap to call</div></div></a>
+<a class="em-card" href="tel:108"><div class="em-icon">🚑</div><div><div class="em-lbl">Medical</div><div class="em-name">Ambulance</div><div class="em-num">108</div><div class="em-hint">Tap to call</div></div></a>
+</div>
+</div>
+</div>
+</section>
+<!-- DOCK -->
+<nav class="dock">
+<button class="dock-btn active" id="dLive" onclick="showTab('live')"><span class="dock-icon">📡</span>Live Status</button>
+<button class="dock-btn" id="dForecast" onclick="showTab('forecast')"><span class="dock-icon">📅</span>Forecast</button>
+<button class="dock-btn" id="dSearch" onclick="showTab('search')"><span class="dock-icon">🔍</span>Search</button>
+<button class="dock-btn" id="dAlerts" onclick="showTab('alerts')"><span class="dock-icon">🚨</span>Alerts</button>
+</nav>
+<script>
+// ── CONFIG — paste your OpenWeatherMap API key here ──
+const API_KEY = '9906068540430b3d684a96ebd8c57843';
+// ── PARTICLES ──
+const pc = document.getElementById('pts');
+for(let i=0;i<28;i++){
+const p=document.createElement('div');p.className='particle';
+p.style.left=Math.random()*100+'vw';s
+p.style.setProperty('--dur',(7+Math.random()*11)+'s');
+p.style.setProperty('--delay',(Math.random()*10)+'s');
+p.style.setProperty('--drift',((Math.random()-.5)*60)+'px');
+const sz=(1+Math.random()*2)+'px';p.style.width=p.style.height=sz;
+pc.appendChild(p);
+}
+// ── TAB NAV ──
+const tabs={live:'liveSection',forecast:'forecastSection',search:'searchSection',alerts:'alertsSection'};
+const docks={live:'dLive',forecast:'dForecast',search:'dSearch',alerts:'dAlerts'};
+function showTab(tab){
+Object.values(tabs).forEach(id=>document.getElementById(id).classList.remove('visible'));
+Object.values(docks).forEach(id=>document.getElementById(id).classList.remove('active'));
+document.getElementById(tabs[tab]).classList.add('visible');
+document.getElementById(docks[tab]).classList.add('active');
+window.scrollTo({top:0,behavior:'smooth'});
+}
+// ── SEA STATUS LOGIC ──
+function seaStatus(windKmh, pressure, humidity){
+if(windKmh > 55 || pressure < 975) return 'danger';
+if(windKmh > 30 || pressure < 998 || humidity > 85) return 'caution';
+return 'safe';
+}
+const seaLabel={safe:'SAFE',caution:'CAUTION',danger:'DANGER'};
+const seaIcon={safe:'✅',caution:'⚠️',danger:'🚨'};
+const seaDesc={safe:'All conditions normal — safe to fish',caution:'Conditions changing — stay alert',danger:'Dangerous — return to shore now'};
+// ── WEATHER ICON ──
+function wxIcon(id){
+if(id>=200&&id<300)return'⛈️';
+if(id>=300&&id<400)return'🌦️';
+if(id>=500&&id<600)return'🌧️';
+if(id>=600&&id<700)return'❄️';
+if(id>=700&&id<800)return'🌫️';
+if(id===800)return'☀️';
+if(id===801)return'🌤️';
+if(id<=804)return'⛅';
+return'☁️';
+}
+// ── UPDATE LIVE DASHBOARD ──
+function updateDashboard(d){
+const windKmh=(d.wind.speed*3.6);
+const status=seaStatus(windKmh,d.main.pressure,d.main.humidity);
+const city=d.name+(d.sys&&d.sys.country?', '+d.sys.country:'');
+const desc=d.weather[0].description;
+const icon=wxIcon(d.weather[0].id);
+const temp=d.main.temp.toFixed(1);
+const windDisp=windKmh.toFixed(1);
+// hero
+document.getElementById('heroLocName').textContent=city;
+const pill=document.getElementById('heroPill');
+pill.className='sea-pill '+status;
+pill.textContent='🌊 Sea Status: '+seaLabel[status];
+document.getElementById('heroDetail').textContent=
+'🌡 '+temp+'°C · 💨 '+windDisp+' km/h · '+icon+' '+desc.charAt(0).toUpperCase()+desc.slice(1);
+// radar sensors
+document.getElementById('sTemp').innerHTML=temp+'<span class="s-unit">°C</span>';
+document.getElementById('sHum').innerHTML=d.main.humidity+'<span class="s-unit">%</span>';
+document.getElementById('sPress').innerHTML=d.main.pressure+'<span class="s-unit">hPa</span>';
+document.getElementById('sWind').innerHTML=windDisp+'<span class="s-unit">km/h</span>';
+// big weather cards
+document.getElementById('wcTemp').textContent=temp;
+document.getElementById('wcWeather').textContent=desc.charAt(0).toUpperCase()+desc.slice(1);
+document.getElementById('wcWeatherSub').textContent=icon+' '+d.weather[0].main;
+document.getElementById('wcWind').textContent=windDisp;
+const seaCardEl=document.getElementById('seaCard');
+seaCardEl.className='wc '+(status==='safe'?'sea-glow-safe':'');
+document.getElementById('wcSea').className='wc-val sc '+status+'-c';
+document.getElementById('wcSea').textContent=seaLabel[status];
+document.getElementById('wcSeaSub').textContent=seaDesc[status];
+// map coords
+document.getElementById('mapLat')&&(document.getElementById('mapLat').textContent=d.coord.lat.toFixed(4)+'°');
+document.getElementById('mapLng')&&(document.getElementById('mapLng').textContent=d.coord.lon.toFixed(4)+'°');
+document.getElementById('mapAge')&&(document.getElementById('mapAge').textContent='just now');
+}
+// ── BUILD FORECAST CARDS ──
+function buildForecast(list){
+const days={};
+list.forEach(item=>{
+const date=new Date(item.dt*1000);
+const key=date.toDateString();
+if(!days[key])days[key]={date,items:[]};
+days[key].items.push(item);
+});
+const dayNames=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const entries=Object.values(days).slice(0,5);
+const grid=document.getElementById('fcGrid');
+grid.innerHTML='';
+entries.forEach((day,i)=>{
+const items=day.items;
+const avgTemp=(items.reduce((s,x)=>s+x.main.temp,0)/items.length).toFixed(1);
+const avgWind=((items.reduce((s,x)=>s+x.wind.speed,0)/items.length)*3.6).toFixed(1);
+const avgPress=Math.round(items.reduce((s,x)=>s+x.main.pressure,0)/items.length);
+const avgHum=Math.round(items.reduce((s,x)=>s+x.main.humidity,0)/items.length);
+const desc=items[Math.floor(items.length/2)].weather[0].description;
+const wid=items[Math.floor(items.length/2)].weather[0].id;
+const icon=wxIcon(wid);
+const status=seaStatus(parseFloat(avgWind),avgPress,avgHum);
+const dname=dayNames[day.date.getDay()];
+const seaClass=status==='safe'?'safe-v':status==='caution'?'caution-v':'danger-v';
+grid.innerHTML+=`
+<div class="fc-card${i===0?' active':''}">
+<div class="fc-day">${dname}</div>
+<span class="fc-icon">${icon}</span>
+<div class="fc-temp">${avgTemp}°</div>
+<div class="fc-desc">${desc}</div>
+<div class="fc-divider"></div>
+<div class="fc-details">
+<div class="fc-row"><span class="fc-k">💧 Humidity</span><span class="fc-v">${avgHum}%</span></div>
+<div class="fc-row"><span class="fc-k">💨 Wind</span><span class="fc-v wv">${avgWind} km/h</span></div>
+<div class="fc-row"><span class="fc-k">🌊 Sea</span><span class="fc-v ${seaClass}">${seaLabel[status]}</span></div>
+</div>
+</div>`;
+});
+grid.querySelectorAll('.fc-card').forEach(c=>{
+c.addEventListener('click',()=>{grid.querySelectorAll('.fc-card').forEach(x=>x.classList.remove('active'));c.classList.add('active');});
+});
+}
+// ── FETCH BY COORDS ──
+async function fetchByCoords(lat,lon){
+const [cur,fc]=await Promise.all([
+fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric`).then(r=>r.json()),
+fetch(`https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric`).then(r=>r.json())
+]);
+updateDashboard(cur);
+buildForecast(fc.list);
+}
+// ── INIT: GET LOCATION ──
+function init(){
+if(navigator.geolocation){
+navigator.geolocation.getCurrentPosition(
+pos=>{
+document.getElementById('loadMsg').textContent='Loading weather data…';
+fetchByCoords(pos.coords.latitude,pos.coords.longitude).then(()=>{
+setTimeout(()=>document.getElementById('loadScreen').classList.add('hide'),600);
+}).catch(()=>{
+document.getElementById('loadMsg').textContent='Could not load weather. Check API key.';
+});
+},
+()=>{
+// GPS denied — fallback to IP-based location
+document.getElementById('loadMsg').textContent='Loading default location…';
+fetch(`https://api.openweathermap.org/data/2.5/weather?q=Chennai&appid=${API_KEY}&units=metric`)
+.then(r=>r.json()).then(d=>{
+fetchByCoords(d.coord.lat,d.coord.lon).then(()=>{
+setTimeout(()=>document.getElementById('loadScreen').classList.add('hide'),600);
+});
+}).catch(()=>{
+document.getElementById('loadMsg').textContent='Could not load weather. Check API key.';
+});
+}
+);
+}
+}
+init();
+// ── SEARCH ──
+async function doSearch(){
+const q=document.getElementById('searchInput').value.trim();
+if(!q)return;
+document.getElementById('srResult').style.display='none';
+document.getElementById('srError').style.display='none';
+document.getElementById('srLoading').style.display='block';
+try{
+const res=await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(q)}&appid=${API_KEY}&units=metric`);
+if(!res.ok)throw new Error();
+const d=await res.json();
+const windKmh=(d.wind.speed*3.6).toFixed(1);
+const status=seaStatus(parseFloat(windKmh),d.main.pressure,d.main.humidity);
+const city=d.name+(d.sys&&d.sys.country?', '+d.sys.country:'');
+const desc=d.weather[0].description;
+document.getElementById('srLocName').textContent='📍 '+city;
+document.getElementById('srSeaVal').textContent=seaLabel[status];
+document.getElementById('srSeaIcon').textContent=seaIcon[status];
+document.getElementById('srSeaCard').className='sr-sea '+status;
+document.getElementById('srTemp').textContent=d.main.temp.toFixed(1)+'°C';
+document.getElementById('srHum').textContent=d.main.humidity+'%';
+document.getElementById('srWind').textContent=windKmh+' km/h';
+document.getElementById('srDesc').textContent=desc.charAt(0).toUpperCase()+desc.slice(1);
+document.getElementById('srMapLbl').textContent=city;
+document.getElementById('srCoords').textContent='📍 '+d.coord.lat.toFixed(4)+'°N, '+d.coord.lon.toFixed(4)+'°E';
+document.getElementById('srLoading').style.display='none';
+document.getElementById('srResult').style.display='block';
+}catch{
+document.getElementById('srLoading').style.display='none';
+document.getElementById('srError').style.display='block';
+}
+}
+document.getElementById('searchInput').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch();});
+</script>
+</body>
+</html>

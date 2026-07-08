@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="page-section visible">
+  <div class="section-inner">
+    <div class="page-heading">
+      <div>
+        <span class="s-eyebrow">Emergency SOS</span>
+        <h2 class="s-title">Send a distress alert</h2>
+      </div>
+      <a class="btn secondary" href="{{ url_for('main.dashboard') }}">Back</a>
+    </div>
+    <div class="glass-card auth-card">
+      <form method="post" class="auth-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>
+          Your Name
+          <input type="text" name="user_name" required>
+        </label>
+        <label>
+          Time
+          <input type="text" name="time" required>
+        </label>
+        <label>
+          Location
+          <input type="text" name="location" required>
+        </label>
+        <label>
+          GPS Latitude
+          <input type="text" name="latitude" placeholder="e.g. 13.0827">
+        </label>
+        <label>
+          GPS Longitude
+          <input type="text" name="longitude" placeholder="e.g. 80.2707">
+        </label>
+        <label>
+          Reason
+          <textarea name="reason" rows="4" required></textarea>
+        </label>
+        <label>
+          Rescue Center Suggestion
+          <input type="text" name="rescue_center" placeholder="Leave blank to auto-suggest">
+        </label>
+        <label>
+          Notes
+          <textarea name="notes" rows="3"></textarea>
+        </label>
+        <button class="btn primary full" type="submit">Submit SOS</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}
