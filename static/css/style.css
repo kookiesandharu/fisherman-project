@@ -150,18 +150,20 @@ background:radial-gradient(ellipse at 20% 50%,rgba(0,60,120,0.3) 0%,transparent 
   .page-section{padding:5rem 1.25rem 3rem}
 }
 @media(max-width:768px){
-  .topnav{padding:.6rem 1rem;flex-direction:column;gap:.6rem;align-items:flex-start}
-  .nav-controls{flex-wrap:wrap;width:100%}
-  .auth-shell{padding-top:14rem;min-height:calc(100vh - 2rem)}
+  .topnav{padding:.6rem 1rem;flex-direction:row;gap:.6rem;align-items:center}
+  .nav-controls{display:none}
+  .auth-shell{padding-top:5rem;min-height:calc(100vh - 2rem)}
+  .page-section{padding:5rem 1rem 3rem}
 }
 @media(max-width:600px){
-  .topnav{padding:.6rem 1rem;flex-direction:column;gap:.6rem;align-items:flex-start}
+  .topnav{padding:.6rem 1rem;flex-direction:row;gap:.6rem;align-items:center}
   .nav-logo{font-size:1rem}
+  .nav-controls{display:none}
   .sensor-grid,.compact-grid{grid-template-columns:1fr}
-  .cta-row,.header-actions,.nav-controls{flex-direction:column;align-items:stretch}
-  .flash-stack{left:1rem;right:1rem;max-width:none;top:12rem}
+  .cta-row,.header-actions{flex-direction:column;align-items:stretch}
+  .flash-stack{left:1rem;right:1rem;max-width:none;top:3.5rem}
   .marine-grid,.secondary-grid{grid-template-columns:1fr}
-  .auth-shell{padding-top:14rem;min-height:auto}
+  .auth-shell{padding-top:5rem;min-height:auto}
   .auth-card{width:90%}
-  .page-section{padding:14rem 1rem 3rem}
+  .page-section{padding:5rem 1rem 3rem}
 }
