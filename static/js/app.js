@@ -20,17 +20,7 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/static/sw.js').catch(() => {}));
 }
 
-// Accessibility toggles
-const fontToggle = document.getElementById('fontToggle');
-const contrastToggle = document.getElementById('contrastToggle');
-
-fontToggle?.addEventListener('click', () => {
-  document.body.classList.toggle('font-large');
-});
-
-contrastToggle?.addEventListener('click', () => {
-  document.body.classList.toggle('high-contrast');
-});
+// Accessibility toggles removed - buttons no longer in navbar
 
 // ============================================================================
 // SeaGuard Dashboard Application
@@ -447,23 +437,7 @@ document.getElementById('refreshWeather')?.addEventListener('click', () => {
   }
 });
 
-// Event: Profile menu toggle
-document.querySelector('.profile-toggle')?.addEventListener('click', (e) => {
-  const menu = document.querySelector('.profile-menu');
-  if (menu) {
-    const isOpen = menu.style.display === 'flex';
-    menu.style.display = isOpen ? 'none' : 'flex';
-    e.stopPropagation();
-  }
-});
-
-// Close menu when clicking elsewhere
-document.addEventListener('click', () => {
-  const menu = document.querySelector('.profile-menu');
-  if (menu) {
-    menu.style.display = 'none';
-  }
-});
+// Profile menu removed from navbar
 
 // Initialize on page load
 if (document.readyState === 'loading') {

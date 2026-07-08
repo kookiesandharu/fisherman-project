@@ -20,25 +20,6 @@
     <a class="nav-logo" href="{{ url_for('main.dashboard') if session.get('user_id') else url_for('main.index') }}">
       <div class="logo-icon"></div>SeaGuard
     </a>
-    <div class="nav-controls">
-      <button class="btn secondary small" id="fontToggle" type="button" aria-label="Adjust font size">A+</button>
-      <button class="btn secondary small" id="contrastToggle" type="button" aria-label="Toggle high contrast">Contrast</button>
-      <a class="btn secondary small" href="{{ url_for('main.logout') }}">Logout</a>
-      <div class="profile-menu-wrap">
-        <button class="btn secondary small profile-toggle" type="button" aria-haspopup="menu" aria-expanded="false">Profile</button>
-        <div class="profile-menu" role="menu">
-          <a href="{{ url_for('main.profile') }}" role="menuitem">My Profile</a>
-          <a href="{{ url_for('main.profile') }}" role="menuitem">Settings</a>
-          <a href="{{ url_for('main.history') }}" role="menuitem">Search History</a>
-          <a href="#" role="menuitem">Help</a>
-          <form action="{{ url_for('main.logout') }}" method="post" class="menu-form">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" role="menuitem">Logout</button>
-          </form>
-        </div>
-      </div>
-      <div class="nav-badge"><div class="live-dot"></div> Live System Active</div>
-    </div>
   </nav>
 
   {% with messages = get_flashed_messages(with_categories=true) %}
