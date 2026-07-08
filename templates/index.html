@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="page-section visible">
+  <div class="section-inner hero-grid">
+    <div>
+      <div class="eyebrow"><div class="live-dot"></div> Fisherman Weather Detection System</div>
+      <h1 class="hero-title">Smart <span class="accent">Weather</span> Monitoring.</h1>
+      <p class="hero-copy">SeaGuard gives coastal crews real-time conditions, safety alerts, and weather history in a single trusted dashboard.</p>
+      <div class="cta-row">
+        <a class="btn primary" href="{{ url_for('main.register') }}">Create Account</a>
+        <a class="btn secondary" href="{{ url_for('main.login') }}">Sign In</a>
+      </div>
+    </div>
+    <div class="glass-card spotlight-card">
+      <div class="card-head">
+        <span class="card-label">Live Safety Overview</span>
+        <span class="active-badge"><div class="live-dot"></div> Active</span>
+      </div>
+      <div class="sensor-grid">
+        <div class="sensor-item"><div class="s-label">🌡 Temperature</div><div class="s-val t">24°C</div></div>
+        <div class="sensor-item"><div class="s-label">💧 Humidity</div><div class="s-val h">78%</div></div>
+        <div class="sensor-item"><div class="s-label">🌀 Pressure</div><div class="s-val p">1012 hPa</div></div>
+        <div class="sensor-item"><div class="s-label">💨 Wind</div><div class="s-val w">22 km/h</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

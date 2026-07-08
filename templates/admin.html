@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="page-section visible">
+  <div class="section-inner">
+    <div class="page-heading">
+      <div>
+        <span class="s-eyebrow">Admin Dashboard</span>
+        <h2 class="s-title">System administration</h2>
+      </div>
+      <a class="btn secondary" href="{{ url_for('main.dashboard') }}">Back</a>
+    </div>
+
+    <div class="glass-card section-card">
+      <div class="card-head"><span class="card-label">Operational Dashboard</span></div>
+      <div class="marine-grid">
+        <div class="info-box"><div class="info-label">Users</div><div class="info-value">{{ stats.users }}</div></div>
+        <div class="info-box"><div class="info-label">Alerts</div><div class="info-value">{{ stats.alerts }}</div></div>
+        <div class="info-box"><div class="info-label">Open SOS</div><div class="info-value">{{ stats.open_alerts }}</div></div>
+        <div class="info-box"><div class="info-label">Search History</div><div class="info-value">{{ stats.history }}</div></div>
+      </div>
+      <div class="header-actions" style="margin-top:1rem">
+        <a class="btn secondary" href="{{ url_for('main.weather_csv_report') }}">Download Weather CSV</a>
+        <a class="btn secondary" href="{{ url_for('main.emergency_csv_report') }}">Download Emergency CSV</a>
+        <a class="btn secondary" href="{{ url_for('main.weather_pdf_report') }}">Download Weather PDF</a>
+        <a class="btn secondary" href="{{ url_for('main.emergency_pdf_report') }}">Download Emergency PDF</a>
+      </div>
+    </div>
+
+    <div class="glass-card section-card">
+      <div class="card-head"><span class="card-label">Registered Users</span></div>
+      <div class="history-table">
+        <div class="history-row header"><span>User</span><span>Email</span><span>Role</span><span>Action</span></div>
+        {% for user in users %}
+        <div class="history-row">
+          <span>{{ user.username }}</span>
+          <span>{{ user.email }}</span>
+          <span>{{ user.role }}</span>
+          <form method="post" action="{{ url_for('main.delete_user_route', user_id=user.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn tiny danger" type="submit">Delete</button>
+          </form>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="glass-card section-card">
+      <div class="card-head"><span class="card-label">Emergency Monitoring</span></div>
+      {% for alert in alerts %}
+      <div class="history-item">{{ alert.user_name }} · {{ alert.location }} · {{ alert.reason }} · {{ alert.status }} · {{ alert.created_at }}</div>
+      {% else %}
+      <p class="empty-state">No alerts submitted yet.</p>
+      {% endfor %}
+    </div>
+
+    <div class="glass-card section-card">
+      <div class="card-head"><span class="card-label">Search History</span></div>
+      {% for item in history %}
+      <div class="history-item">{{ item.location }} · {{ item.temperature }}°C · {{ item.weather }} · {{ item.wind }} km/h</div>
+      {% else %}
+      <p class="empty-state">No search history yet.</p>
+      {% endfor %}
+    </div>
+
+    <div class="glass-card section-card">
+      <div class="card-head"><span class="card-label">Activity Logs</span></div>
+      {% for log in audit_logs %}
+      <div class="history-item">{{ log.action }} · {{ log.details }} · {{ log.created_at }}</div>
+      {% else %}
+      <p class="empty-state">No activity logs recorded yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

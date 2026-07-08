@@ -1,0 +1,496 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="page-section visible" id="dashboard-view">
+  <div class="section-inner">
+    <div class="page-heading">
+      <div>
+        <span class="s-eyebrow">Live Dashboard</span>
+        <h2 class="s-title">Welcome back, {{ current_user.username if current_user else 'Captain' }}</h2>
+      </div>
+      <div class="header-actions">
+        <a class="btn secondary" href="{{ url_for('main.history') }}">View History</a>
+        <a class="btn primary" href="{{ url_for('main.emergency') }}">SOS Alert</a>
+        {% if current_user and current_user.role == 'Administrator' %}
+        <a class="btn secondary" href="{{ url_for('main.admin') }}">Admin</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="hero-grid dashboard-grid">
+      <div class="glass-card">
+        <div class="card-head"><span class="card-label">Current Conditions</span><span class="active-badge"><div class="live-dot"></div> Live</span></div>
+        <div class="radar-wrap"><div class="radar"><div class="radar-sweep"></div><div class="radar-dot r1"></div><div class="radar-dot r2"></div><div class="radar-dot r3"></div><div class="radar-center"></div></div></div>
+        <div class="sensor-grid">
+          <div class="sensor-item"><div class="s-label">🌡 Temperature</div><div class="s-val t" id="tempValue">—</div></div>
+          <div class="sensor-item"><div class="s-label">💧 Humidity</div><div class="s-val h" id="humidityValue">—</div></div>
+          <div class="sensor-item"><div class="s-label">🌀 Pressure</div><div class="s-val p" id="pressureValue">—</div></div>
+          <div class="sensor-item"><div class="s-label">💨 Wind</div><div class="s-val w" id="windValue">—</div></div>
+        </div>
+      </div>
+      <div class="glass-card">
+        <div class="card-head"><span class="card-label">Weather Details</span><span class="active-badge"><div class="live-dot"></div> Updated</span></div>
+        <div class="weather-details" id="weatherDetails">
+          <div class="weather-title" id="locationLabel">Loading…</div>
+          <div class="weather-summary" id="summaryLabel">Fetching latest weather conditions.</div>
+          <div class="location-card" id="locationCard">
+            <div class="location-title">Current Location</div>
+            <div class="location-details" id="locationDetails">Detecting your location…</div>
+            <div class="location-meta" id="locationMeta">Last update: pending</div>
+          </div>
+          <div class="status-banner" id="statusBanner" aria-live="polite"></div>
+        </div>
+        <div class="wc-grid compact-grid">
+          <div class="wc"><div class="wc-icon">🌡️</div><div class="wc-lbl">Feels Like</div><div class="wc-val tc" id="feelsLike">—</div></div>
+          <div class="wc"><div class="wc-icon">💧</div><div class="wc-lbl">Humidity</div><div class="wc-val h" id="humidityCard">—</div></div>
+          <div class="wc"><div class="wc-icon">🌀</div><div class="wc-lbl">Pressure</div><div class="wc-val safe-c" id="pressureCard">—</div></div>
+          <div class="wc"><div class="wc-icon">👁️</div><div class="wc-lbl">Visibility</div><div class="wc-val caution-c" id="visibilityCard">—</div></div>
+          <div class="wc"><div class="wc-icon">💨</div><div class="wc-lbl">Wind</div><div class="wc-val wc-color" id="windCard">—</div></div>
+          <div class="wc"><div class="wc-icon">☁️</div><div class="wc-lbl">Cloud</div><div class="wc-val safe-c" id="cloudCard">—</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass-card section-card">
+      <div class="card-head"><span class="card-label">Marine Conditions</span><span class="active-badge"><div class="live-dot"></div> Live + Marine</span></div>
+      <div class="marine-grid">
+        <div class="info-box"><div class="info-label">Wave Height</div><div class="info-value" id="waveHeight">— m</div></div>
+        <div class="info-box"><div class="info-label">Wind Direction</div><div class="info-value" id="windDirection">—°</div></div>
+        <div class="info-box"><div class="info-label">Tide Status</div><div class="info-value" id="tideStatus">—</div></div>
+        <div class="info-box"><div class="info-label">Sea Temperature</div><div class="info-value" id="seaTemp">—°C</div></div>
+        <div class="info-box"><div class="info-label">Water Pressure</div><div class="info-value" id="waterPressure">— hPa</div></div>
+      </div>
+      <div class="marine-grid secondary-grid">
+        <div class="info-box"><div class="info-label">Swell Direction</div><div class="info-value" id="swellDirection">—</div></div>
+        <div class="info-box"><div class="info-label">Ocean Current</div><div class="info-value" id="oceanCurrent">—</div></div>
+        <div class="info-box"><div class="info-label">Visibility</div><div class="info-value" id="marineVisibility">—</div></div>
+        <div class="info-box"><div class="info-label">Tide Level</div><div class="info-value" id="tideLevel">—</div></div>
+        <div class="info-box"><div class="info-label">Recommendation</div><div class="info-value" id="recommendationTitle">—</div></div>
+      </div>
+    </div>
+
+    <div class="glass-card section-card">
+      <div class="card-head"><span class="card-label">Safety Alerts</span><span class="active-badge"><div class="live-dot"></div> AI-guided</span></div>
+      <div class="alert-stack" id="alertStack"></div>
+      <div class="weather-summary" id="recommendationSummary">Loading guidance…</div>
+    </div>
+
+    <div class="glass-card section-card">
+      <div class="card-head"><span class="card-label">Weather Search</span><span class="active-badge"><div class="live-dot"></div> Enter a coastal city</span></div>
+      <form class="search-bar" id="weatherSearchForm">
+        <input class="search-input" id="weatherSearch" type="text" placeholder="Try Chennai, Mumbai, Kochi, Vizag…" />
+        <button class="btn primary" type="submit">Search</button>
+        <button class="btn secondary" id="refreshWeather" type="button">Refresh</button>
+      </form>
+    </div>
+
+    <div class="glass-card section-card">
+      <div class="card-head"><span class="card-label">Interactive Map</span><span class="active-badge"><div class="live-dot"></div> Leaflet</span></div>
+      <div id="weatherMap" class="leaflet-map"></div>
+      <div class="map-legend">
+        <span><i class="fa-solid fa-location-dot"></i> Your location</span>
+        <span><i class="fa-solid fa-anchor"></i> Harbor</span>
+        <span><i class="fa-solid fa-exclamation-triangle"></i> Danger zone</span>
+      </div>
+    </div>
+
+    <div class="glass-card section-card">
+      <div class="card-head"><span class="card-label">Weather History</span><span class="active-badge"><div class="live-dot"></div> Recent</span></div>
+      <div class="history-list" id="historyList">Loading…</div>
+    </div>
+
+    <div class="glass-card section-card">
+      <div class="card-head"><span class="card-label">Trend Charts</span><span class="active-badge"><div class="live-dot"></div> Dynamic</span></div>
+      <canvas id="weatherChart" height="140"></canvas>
+    </div>
+  </div>
+</section>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const weatherApi = '/api/weather';
+const geoStorageKey = 'seaguard_geo_state';
+const state = { weather: null, map: null, layers: [], refreshTimer: null, lastCoords: null, lastQuery: '', isLoading: false };
+
+function getSkeleton() {
+  return '<span class="skeleton-line"></span>';
+}
+
+function renderLoadingState() {
+  const ids = ['tempValue','humidityValue','pressureValue','windValue','currentTemp','feelsLike','humidityCard','pressureCard','visibilityCard','windCard','cloudCard','waveHeight','windDirection','tideStatus','seaTemp','waterPressure','swellDirection','oceanCurrent','marineVisibility','tideLevel','recommendationTitle','recommendationSummary','locationLabel','summaryLabel','locationDetails','locationMeta'];
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (['locationLabel','summaryLabel'].includes(id)) {
+      el.innerHTML = getSkeleton();
+      return;
+    }
+    if (id === 'locationDetails') {
+      el.innerHTML = 'Locating your coastal station…';
+      return;
+    }
+    if (id === 'locationMeta') {
+      el.innerHTML = 'Last update: syncing…';
+      return;
+    }
+    el.innerHTML = getSkeleton();
+  });
+  document.getElementById('alertStack').innerHTML = '<div class="al caution"><div class="al-dot"></div><div class="al-body"><div class="al-name">Preparing safety guidance</div><div class="al-desc">Weather insights are being refreshed for you.</div></div></div>';
+  document.getElementById('historyList').innerHTML = '<div class="history-item">Loading weather history…</div>';
+  document.getElementById('statusBanner').innerHTML = '';
+  document.getElementById('statusBanner').className = 'status-banner';
+}
+
+function setStatus(message, type = 'info') {
+  const banner = document.getElementById('statusBanner');
+  if (!banner) return;
+  banner.className = `status-banner ${type}`;
+  banner.innerHTML = message;
+}
+
+function clearStatus() {
+  const banner = document.getElementById('statusBanner');
+  if (!banner) return;
+  banner.innerHTML = '';
+  banner.className = 'status-banner';
+}
+
+function readStoredGeoPreference() {
+  try {
+    const raw = localStorage.getItem(geoStorageKey);
+    return raw ? JSON.parse(raw) : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function saveStoredGeoPreference(status, latitude = null, longitude = null) {
+  try {
+    localStorage.setItem(geoStorageKey, JSON.stringify({ status, latitude, longitude, updatedAt: Date.now() }));
+  } catch (error) {
+    // Ignore storage failures.
+  }
+}
+
+function tryAutoLocate() {
+  const stored = readStoredGeoPreference();
+  if (stored?.status === 'granted' && stored.latitude != null && stored.longitude != null) {
+    state.lastCoords = { lat: stored.latitude, lon: stored.longitude };
+    loadWeather('', state.lastCoords, { source: 'geo' });
+    return;
+  }
+  if (!('geolocation' in navigator)) {
+    setStatus('This browser does not support location access. Weather can still be searched manually.', 'warning');
+    resolveLocationFromIpFallback();
+    return;
+  }
+  setStatus('Loading location...', 'info');
+  navigator.geolocation.getCurrentPosition(
+    (position) => {
+      const coords = { lat: position.coords.latitude, lon: position.coords.longitude };
+      state.lastCoords = coords;
+      saveStoredGeoPreference('granted', coords.lat, coords.lon);
+      loadWeather('', coords, { source: 'geo' });
+    },
+    (error) => {
+      console.warn('Geolocation failed:', error);
+      saveStoredGeoPreference('pending');
+      resolveLocationFromIpFallback();
+    },
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 600000 }
+  );
+}
+
+async function resolveLocationFromIpFallback() {
+  setStatus('Loading location...', 'info');
+  try {
+    const response = await fetch('/api/location', { headers: { Accept: 'application/json' } });
+    const text = await response.text();
+    let data = null;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch (parseError) {
+      throw new Error('The location service returned an unexpected response.');
+    }
+    if (!response.ok || !data || data.error) {
+      throw new Error(data?.error || 'Unable to resolve your location right now.');
+    }
+    state.lastCoords = { lat: data.latitude, lon: data.longitude };
+    loadWeather('', state.lastCoords, { source: 'geo' });
+  } catch (error) {
+    console.error('Location fallback failed:', error);
+    const fallbackCity = document.getElementById('weatherSearch').value.trim() || 'Chennai';
+    setStatus('Using a nearby coastal city until live location is available.', 'warning');
+    loadWeather(fallbackCity, null, { source: 'manual' });
+  }
+}
+
+async function loadWeather(city = '', coords = null, options = {}) {
+  if (state.isLoading) return;
+  const source = options.source || 'manual';
+  state.isLoading = true;
+  renderLoadingState();
+  setStatus(source === 'geo' ? 'Loading weather...' : 'Loading weather...', 'info');
+  const params = new URLSearchParams();
+  if (city) params.set('city', city);
+  if (coords) {
+    params.set('lat', coords.lat);
+    params.set('lon', coords.lon);
+  }
+  const query = params.toString() ? `?${params.toString()}` : '';
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch(`${weatherApi}${query}`, { headers: { Accept: 'application/json' }, signal: controller.signal });
+    const text = await response.text();
+    let data = null;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch (parseError) {
+      throw new Error('The weather service returned an unexpected response. Please retry in a moment.');
+    }
+    if (!response.ok || !data || data.error) {
+      throw new Error(data?.error || 'Unable to load weather right now.');
+    }
+    state.weather = data;
+    state.lastQuery = city || (coords ? 'auto' : '');
+    renderDashboard(data, source);
+    updateMap(data);
+  } catch (error) {
+    const message = error.name === 'AbortError' ? 'The weather request timed out. Please retry in a moment.' : error.message || 'Unable to load weather right now.';
+    renderErrorState(message);
+  } finally {
+    clearTimeout(timeout);
+    state.isLoading = false;
+  }
+}
+
+function setText(id, value) {
+  const el = document.getElementById(id);
+  if (el) {
+    el.textContent = value;
+  }
+}
+
+function setHtml(id, value) {
+  const el = document.getElementById(id);
+  if (el) {
+    el.innerHTML = value;
+  }
+}
+
+function renderDashboard(data, source = 'manual') {
+  clearStatus();
+  const current = data.current;
+  const marine = data.marine;
+  const status = data.sea_status;
+  const location = data.location || {};
+  const locationName = location.display_name || location.name || 'Current location';
+  const lastUpdate = data.last_updated ? new Date(data.last_updated).toLocaleString() : 'just now';
+  setText('locationLabel', locationName);
+  setText('summaryLabel', `${current.weather_description} · ${current.temperature}°C`);
+  setHtml('tempValue', `${current.temperature}<span class="s-unit">°C</span>`);
+  setHtml('humidityValue', `${current.humidity}<span class="s-unit">%</span>`);
+  setHtml('pressureValue', `${current.pressure}<span class="s-unit">hPa</span>`);
+  setHtml('windValue', `${current.wind_speed}<span class="s-unit">km/h</span>`);
+  setText('feelsLike', `${current.feels_like || current.temperature}°C`);
+  setText('humidityCard', `${current.humidity}%`);
+  setText('pressureCard', `${current.pressure} hPa`);
+  setText('visibilityCard', `${current.visibility} m`);
+  setText('windCard', `${current.wind_speed} km/h`);
+  setText('cloudCard', `${current.cloud_cover}%`);
+  setText('waveHeight', `${marine.wave_height} m`);
+  setText('windDirection', `${marine.wind_direction}°`);
+  setText('tideStatus', marine.tide_status);
+  setText('seaTemp', `${marine.sea_temperature}°C`);
+  setText('waterPressure', `${marine.water_pressure} hPa`);
+  setText('swellDirection', `${marine.swell_direction}°`);
+  setText('oceanCurrent', marine.ocean_current);
+  setText('marineVisibility', `${marine.visibility} m`);
+  setText('tideLevel', marine.tide_level);
+  setText('recommendationTitle', data.recommendation.title);
+  setText('recommendationSummary', data.recommendation.summary);
+  setHtml('locationDetails', `<strong>${location.city || location.name || 'Current location'}</strong>${location.district ? ` · ${location.district}` : ''}${location.state ? ` · ${location.state}` : ''}${location.country ? ` · ${location.country}` : ''}`);
+  setText('locationMeta', `Last update: ${lastUpdate}`);
+  const locationCard = document.getElementById('locationCard');
+  if (locationCard) {
+    if (source === 'geo') {
+      locationCard.classList.add('active');
+    } else {
+      locationCard.classList.remove('active');
+    }
+  }
+  renderAlerts(current, marine, status, data.recommendation);
+  renderHistory();
+  renderChart(data.forecast);
+}
+
+function renderErrorState(message) {
+  setText('locationLabel', 'Weather unavailable');
+  setText('summaryLabel', message);
+  setText('locationDetails', 'Unable to fetch your latest conditions.');
+  setText('locationMeta', 'Last update: retrying soon');
+  setHtml('tempValue', '—');
+  setHtml('humidityValue', '—');
+  setHtml('pressureValue', '—');
+  setHtml('windValue', '—');
+  setText('feelsLike', '—');
+  setText('humidityCard', '—');
+  setText('pressureCard', '—');
+  setText('visibilityCard', '—');
+  setText('windCard', '—');
+  setText('cloudCard', '—');
+  setText('waveHeight', '—');
+  setText('windDirection', '—');
+  setText('tideStatus', '—');
+  setText('seaTemp', '—');
+  setText('waterPressure', '—');
+  setText('swellDirection', '—');
+  setText('oceanCurrent', '—');
+  setText('marineVisibility', '—');
+  setText('tideLevel', '—');
+  setText('recommendationTitle', 'Connection issue');
+  setText('recommendationSummary', 'Please retry once the connection is stable.');
+  const alertStack = document.getElementById('alertStack');
+  if (alertStack) {
+    alertStack.innerHTML = `<div class="al danger"><div class="al-dot"></div><div class="al-body"><div class="al-name">Weather fetch failed</div><div class="al-desc">${message}</div></div></div>`;
+  }
+  const historyList = document.getElementById('historyList');
+  if (historyList) {
+    historyList.innerHTML = '<div class="history-item">Weather history is temporarily unavailable.</div>';
+  }
+  const statusBanner = document.getElementById('statusBanner');
+  if (statusBanner) {
+    statusBanner.className = 'status-banner error';
+    statusBanner.innerHTML = `${message} <button class="btn secondary small" type="button" id="retryWeather" onclick="retryWeather()">Retry</button>`;
+  }
+}
+
+function retryWeather() {
+  const value = document.getElementById('weatherSearch').value.trim();
+  if (state.lastCoords) {
+    loadWeather('', state.lastCoords, { source: 'geo' });
+  } else {
+    loadWeather(value || 'Chennai', null, { source: 'manual' });
+  }
+}
+
+function renderAlerts(current, marine, status, recommendation) {
+  const stack = document.getElementById('alertStack');
+  const items = [];
+  if (status === 'danger') {
+    items.push({ level: 'danger', title: 'Danger - Do not go fishing.', detail: recommendation.summary });
+  } else if (status === 'caution') {
+    items.push({ level: 'caution', title: 'Caution Advisory', detail: recommendation.summary });
+  } else {
+    items.push({ level: 'safe', title: 'Safe Conditions', detail: 'Winds and sea state are acceptable.' });
+  }
+  if (current.rain_probability > 60) {
+    items.push({ level: 'danger', title: 'Rainfall Warning', detail: 'Heavy rain is likely near your location.' });
+  }
+  if (marine.wave_height > 3) {
+    items.push({ level: 'danger', title: 'High Wave Alert', detail: 'Wave height exceeds 3 meters.' });
+  }
+  stack.innerHTML = items.map(item => `<div class="al ${item.level}"><div class="al-dot"></div><div class="al-body"><div class="al-name">${item.title}</div><div class="al-desc">${item.detail}</div></div><div class="al-tag">${item.level.toUpperCase()}</div></div>`).join('');
+}
+
+function renderHistory() {
+  const historyList = document.getElementById('historyList');
+  fetch('/api/history', { headers: { Accept: 'application/json' } }).then(async res => {
+    const text = await res.text();
+    let items = [];
+    try {
+      items = text ? JSON.parse(text) : [];
+    } catch (error) {
+      items = [];
+    }
+    if (!items.length) {
+      historyList.innerHTML = '<div class="history-item">No weather history yet.</div>';
+      return;
+    }
+    historyList.innerHTML = items.slice(0, 6).map(item => `<div class="history-item">${item.location} · ${item.temperature}°C · ${item.weather} · ${item.wind} km/h · ${item.recommendation || 'Safe'}</div>`).join('');
+  }).catch(() => {
+    historyList.innerHTML = '<div class="history-item">Unable to load history right now.</div>';
+  });
+}
+
+function renderChart(forecast) {
+  const ctx = document.getElementById('weatherChart');
+  const labels = forecast.map(item => item.date.slice(5));
+  const temps = forecast.map(item => item.temperature);
+  const humidity = forecast.map(item => item.humidity);
+  const wind = forecast.map(item => item.wind);
+  const pressure = forecast.map(item => item.pressure);
+  if (window.chartInstance) window.chartInstance.destroy();
+  window.chartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Temperature', data: temps, borderColor: '#ffc857', backgroundColor: 'rgba(255,200,87,0.2)', tension: 0.35 },
+        { label: 'Humidity', data: humidity, borderColor: '#00e5ff', backgroundColor: 'rgba(0,229,255,0.15)', tension: 0.35 },
+        { label: 'Wind', data: wind, borderColor: '#ff6b35', backgroundColor: 'rgba(255,107,53,0.16)', tension: 0.35 },
+        { label: 'Pressure', data: pressure, borderColor: '#00d4aa', backgroundColor: 'rgba(0,212,170,0.14)', tension: 0.35 }
+      ]
+    },
+    options: { responsive: true, plugins: { legend: { labels: { color: '#e8f4f8' } } }, scales: { x: { ticks: { color: '#6b8fa3' } }, y: { ticks: { color: '#6b8fa3' } } } }
+  });
+}
+
+function initMap() {
+  if (!window.L) return;
+  if (state.map) return;
+  const mapContainer = document.getElementById('weatherMap');
+  if (!mapContainer) return;
+  state.map = L.map('weatherMap').setView([20.5937, 78.9629], 4);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(state.map);
+}
+
+function updateMap(data) {
+  if (!window.L) return;
+  initMap();
+  const lat = data.coordinates?.latitude || 20.5937;
+  const lon = data.coordinates?.longitude || 78.9629;
+  state.map.setView([lat, lon], 7);
+  state.layers.forEach(layer => layer.remove());
+  state.layers = [];
+  const marker = L.marker([lat, lon]).addTo(state.map).bindPopup(`${data.location.name}<br>${data.current.weather_description}`).openPopup();
+  state.layers.push(marker);
+  state.layers.push(L.circle([lat, lon], { radius: 15000, color: '#00e5ff', fillColor: '#00e5ff', fillOpacity: 0.18 }).addTo(state.map));
+  (data.harbors || []).forEach(harbor => {
+    const layer = L.marker([harbor.lat, harbor.lon], { icon: L.divIcon({ html: '<i class="fa-solid fa-anchor"></i>', className: 'harbor-icon' }) }).addTo(state.map).bindPopup(harbor.name);
+    state.layers.push(layer);
+  });
+  (data.danger_zones || []).forEach(zone => {
+    const layer = L.circle([zone.lat, zone.lon], { radius: zone.radius, color: '#ff6b35', fillColor: '#ff6b35', fillOpacity: 0.14 }).addTo(state.map);
+    state.layers.push(layer);
+  });
+}
+
+function startAutoRefresh() {
+  if (state.refreshTimer) clearInterval(state.refreshTimer);
+  state.refreshTimer = setInterval(() => {
+    if (state.lastCoords) {
+      loadWeather('', state.lastCoords, { source: 'geo' });
+    } else {
+      const value = document.getElementById('weatherSearch').value.trim();
+      loadWeather(value || 'Chennai', null, { source: 'manual' });
+    }
+  }, 300000);
+}
+
+document.getElementById('weatherSearchForm').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const value = document.getElementById('weatherSearch').value.trim();
+  if (value) {
+    state.lastCoords = null;
+    loadWeather(value, null, { source: 'manual' });
+  }
+});
+document.getElementById('refreshWeather').addEventListener('click', () => retryWeather());
+
+window.addEventListener('DOMContentLoaded', () => {
+  initMap();
+  tryAutoLocate();
+  startAutoRefresh();
+});
+</script>
+{% endblock %}

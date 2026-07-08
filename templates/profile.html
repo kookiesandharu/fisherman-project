@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="page-section visible">
+  <div class="section-inner">
+    <div class="page-heading">
+      <div>
+        <span class="s-eyebrow">Profile</span>
+        <h2 class="s-title">Captain profile</h2>
+      </div>
+      <a class="btn secondary" href="{{ url_for('main.dashboard') }}">Back</a>
+    </div>
+    <div class="glass-card auth-card">
+      <form method="post" class="auth-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>
+          Profile Photo URL
+          <input type="text" name="profile_photo" value="{{ user.profile_photo or '' }}" placeholder="https://example.com/photo.jpg">
+        </label>
+        <label>
+          Boat Name
+          <input type="text" name="boat_name" value="{{ user.boat_name or '' }}">
+        </label>
+        <label>
+          Harbor
+          <input type="text" name="harbor" value="{{ user.harbor or '' }}">
+        </label>
+        <label>
+          Emergency Contact Name
+          <input type="text" name="emergency_contact_name" value="{{ user.emergency_contact_name or '' }}">
+        </label>
+        <label>
+          Emergency Contact Phone
+          <input type="text" name="emergency_contact_phone" value="{{ user.emergency_contact_phone or '' }}">
+        </label>
+        <label>
+          Fishing Experience
+          <input type="text" name="fishing_experience" value="{{ user.fishing_experience or '' }}">
+        </label>
+        <label>
+          Preferred Location
+          <input type="text" name="location_preference" value="{{ user.location_preference or '' }}">
+        </label>
+        <label>
+          Accessibility Mode
+          <select name="accessibility_mode">
+            <option value="standard" {% if user.accessibility_mode == 'standard' %}selected{% endif %}>Standard</option>
+            <option value="dark" {% if user.accessibility_mode == 'dark' %}selected{% endif %}>Dark</option>
+            <option value="high-contrast" {% if user.accessibility_mode == 'high-contrast' %}selected{% endif %}>High contrast</option>
+          </select>
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" name="dark_mode" value="1" {% if user.dark_mode != 0 %}checked{% endif %}>
+          <span>Enable dark mode</span>
+        </label>
+        <button class="btn primary full" type="submit">Save profile</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}
